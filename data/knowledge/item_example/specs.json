@@ -1,0 +1,12 @@
+[
+  {"parameter": "蓝牙版本", "value": "Bluetooth 5.0"},
+  {"parameter": "输出功率", "value": "20W"},
+  {"parameter": "频率响应", "value": "20Hz - 20kHz"},
+  {"parameter": "信噪比", "value": "≥85dB"},
+  {"parameter": "电池容量", "value": "4000mAh"},
+  {"parameter": "续航时间", "value": "8-10小时"},
+  {"parameter": "充电接口", "value": "Type-C"},
+  {"parameter": "防水等级", "value": "IPX5"},
+  {"parameter": "重量", "value": "550g"},
+  {"parameter": "尺寸", "value": "180mm × 80mm × 80mm"}
+]

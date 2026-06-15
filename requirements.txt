@@ -1,5 +1,24 @@
+# === 数据库 ===
+sqlalchemy[asyncio]==2.0.35
+asyncpg==0.30.0
+alembic==1.14.0
+pgvector==0.3.6
+
+# === LangChain ===
+langchain==0.3.7
+langchain-openai==0.2.9
+langchain-community==0.3.7
+
+# === 闲鱼原有依赖 ===
 openai==1.65.5
 websockets==13.1
+
+# === 配置校验 ===
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
 loguru==0.7.3
 python-dotenv==1.0.1
 requests==2.32.3
+
+# === 重试 ===
+tenacity>=8.0.0

@@ -1,158 +1,166 @@
-# 🚀 Xianyu AutoAgent - 智能闲鱼客服机器人系统
+# Xianyu AutoAgent V2（重构版）
 
-[![Python Version](https://img.shields.io/badge/python-3.8%2B-blue)](https://www.python.org/) [![LLM Powered](https://img.shields.io/badge/LLM-powered-FF6F61)](https://platform.openai.com/)
+> 闲鱼 AI 客服机器人 — 学习 AI 应用开发的实战项目
+> 统一使用 PostgreSQL（pgvector 向量存储，DataGrip 直接查看）
 
-专为闲鱼平台打造的AI值守解决方案，实现闲鱼平台7×24小时自动化值守，支持多专家协同决策、智能议价和上下文感知对话。 
+## 🆚 原版 vs 重构版
 
+| 模块 | 原版 | 重构版 | 学习价值 |
+|------|------|--------|----------|
+| 数据库 | SQLite（同步） | PostgreSQL + asyncpg | 异步数据库、连接池、ORM |
+| Agent | 手写基类 + 继承 | LangChain ChatModel + Chain | LangChain 生态、Runnable 模式 |
+| Prompt | f-string 拼接 | ChatPromptTemplate | 结构化 Prompt、变量注入 |
+| RAG | ❌ 无 | **pgvector** + 知识库 | 向量检索、知识增强、SQL 查向量 |
+| 意图路由 | 手写规则 + LLM | 混合策略（关键词+正则+LLM） | 生产级路由设计 |
+| 上下文管理 | 手写 SQL | SQLAlchemy ORM | 异步 ORM、关系映射 |
+| 数据查看 | SQLite 文件 | **DataGrip 连 PostgreSQL** | 生产级数据库管理 |
 
-## 🌟 核心特性
+## 📁 项目结构
 
-### 智能对话引擎
-| 功能模块   | 技术实现            | 关键特性                                                     |
-| ---------- | ------------------- | ------------------------------------------------------------ |
-| 上下文感知 | 会话历史存储        | 轻量级对话记忆管理，完整对话历史作为LLM上下文输入            |
-| 专家路由   | LLM prompt+规则路由 | 基于提示工程的意图识别 → 专家Agent动态分发，支持议价/技术/客服多场景切换 |
-
-### 业务功能矩阵
-| 模块     | 已实现                        | 规划中                       |
-| -------- | ----------------------------- | ---------------------------- |
-| 核心引擎 | ✅ LLM自动回复<br>✅ 上下文管理 | 🔄 情感分析增强               |
-| 议价系统 | ✅ 阶梯降价策略                | 🔄 市场比价功能               |
-| 技术支持 | ✅ 网络搜索整合                | 🔄 RAG知识库增强              |
-| 运维监控 | ✅ 基础日志                    | 🔄 钉钉集成<br>🔄  Web管理界面 |
-
-## 🎨效果图
-<div align="center">
-  <img src="./images/demo1.png" width="600" alt="客服">
-  <br>
-  <em>图1: 客服随叫随到</em>
-</div>
-
-
-<div align="center">
-  <img src="./images/demo2.png" width="600" alt="议价专家">
-  <br>
-  <em>图2: 阶梯式议价</em>
-</div>
-
-<div align="center">
-  <img src="./images/demo3.png" width="600" alt="技术专家"> 
-  <br>
-  <em>图3: 技术专家上场</em>
-</div>
-
-<div align="center">
-  <img src="./images/log.png" width="600" alt="后台log"> 
-  <br>
-  <em>图4: 后台log</em>
-</div>
-
-
-## 🚴 快速开始
-小白请直接查看[保姆级教学文档](https://my.feishu.cn/wiki/JtkBwkI9GiokZikVdyNceEfZncE)
-### 环境要求
-- Python 3.8+
-
-### 安装步骤
-```bash
-1. 克隆仓库
-git clone https://github.com/shaxiu/XianyuAutoAgent.git
-cd XianyuAutoAgent
-
-2. 安装依赖
-pip install -r requirements.txt
-
-3. 配置环境变量
-创建一个 `.env` 文件，包含以下内容，也可直接重命名 `.env.example` ：
-#必配配置
-API_KEY=apikey通过模型平台获取
-COOKIES_STR=填写网页端获取的cookie
-MODEL_BASE_URL=模型地址
-MODEL_NAME=模型名称
-#可选配置
-TOGGLE_KEYWORDS=接管模式切换关键词，默认为句号（输入句号切换为人工接管，再次输入则切换AI接管）
-SIMULATE_HUMAN_TYPING=True/False #模拟人工回复延迟
-
-注意：默认使用的模型是通义千问，如需使用其他API，请自行修改.env文件中的模型地址和模型名称；
-COOKIES_STR自行在闲鱼网页端获取cookies(网页端F12打开控制台，选择Network，点击Fetch/XHR,点击一个请求，查看cookies)
-
-4. 创建提示词文件prompts/*_prompt.txt（也可以直接将模板名称中的_example去掉），否则默认读取四个提示词模板中的内容
+```
+xianyu-v2/
+├── core/                    # 核心基础设施
+│   ├── config.py            # 配置管理（环境变量）
+│   ├── database.py          # 异步数据库引擎（PostgreSQL）
+│   ├── models.py            # SQLAlchemy ORM 模型（含 pgvector 向量列）
+│   └── context_manager.py   # 对话上下文管理
+│
+├── agents/                  # AI Agent 层
+│   ├── prompts.py           # LangChain Prompt 模板
+│   └── xianyu_agent.py      # LangChain Agent（核心）
+│
+├── rag/                     # RAG 检索增强（pgvector）
+│   ├── vector_store.py      # pgvector 向量存储（PostgreSQL 原生）
+│   └── knowledge_loader.py  # 知识库加载器
+│
+├── data/
+│   └── knowledge/           # 知识库文档（txt/json）
+│       ├── item_example/    # 商品专属知识
+│       └── general/         # 通用规则
+│
+├── utils/                   # 工具函数
+│   └── xianyu_utils.py      # 签名、解密等
+│
+├── XianyuApis.py            # 闲鱼 HTTP API 封装
+├── main.py                  # 主程序入口
+├── requirements.txt         # 依赖列表
+├── .env.example             # 配置模板
+├── Dockerfile               # Docker 镜像
+├── docker-compose.yml       # Docker 编排
+└── LEARNING_GUIDE.md        # 学习指南（7天计划）
 ```
 
-### 使用方法
+## 🚀 快速开始
 
-运行主程序：
+### 1. PostgreSQL + pgvector 安装
+
+```bash
+# macOS
+brew install pgvector
+brew services start postgresql@16
+
+# Ubuntu/Debian
+sudo apt install postgresql-16-pgvector
+```
+
+```sql
+-- 在 PostgreSQL 中创建数据库和扩展
+CREATE DATABASE xianyu;
+\c xianyu
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+
+### 2. 环境准备
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# 编辑 .env，填入 API_KEY、COOKIES_STR、DATABASE_URL
+```
+
+### 3. 知识库（可选）
+
+```bash
+# data/knowledge/ 下按商品 ID 创建目录
+# 每个目录下放 faq.txt / specs.json / policy.txt
+# 启动时自动加载到 PostgreSQL（knowledge_docs 表）
+```
+
+### 4. 运行
+
 ```bash
 python main.py
 ```
 
-### 自定义提示词
+## 📊 DataGrip 查看数据
 
-可以通过编辑 `prompts` 目录下的文件来自定义各个专家的提示词：
+DataGrip 连接 PostgreSQL 后，所有数据一目了然：
 
-- `classify_prompt.txt`: 意图分类提示词
-- `price_prompt.txt`: 价格专家提示词
-- `tech_prompt.txt`: 技术专家提示词
-- `default_prompt.txt`: 默认回复提示词
+```sql
+-- 查看所有知识文档（含向量）
+SELECT id, item_id, doc_type, content, embedding::text
+FROM knowledge_docs LIMIT 10;
 
-## 🤝 参与贡献
+-- 按商品统计知识文档数
+SELECT item_id, doc_type, COUNT(*) 
+FROM knowledge_docs GROUP BY item_id, doc_type;
 
-欢迎通过 Issue 提交建议或 PR 贡献代码，请遵循 [贡献指南](https://contributing.md/)
+-- 查看对话历史
+SELECT m.chat_id, m.role, m.content, m.created_at, i.title
+FROM messages m
+JOIN items i ON m.item_id = i.item_id
+ORDER BY m.created_at DESC LIMIT 20;
 
-## 🧸特别鸣谢
-本项目参考了以下开源项目：
-https://github.com/cv-cat/XianYuApis
+-- 查看议价次数
+SELECT bc.chat_id, bc.count, i.title
+FROM bargain_counts bc
+JOIN items i ON i.item_id = (
+    SELECT item_id FROM messages WHERE chat_id = bc.chat_id LIMIT 1
+);
 
-感谢<a href="https://github.com/cv-cat">@CVcat</a>的技术支持
+-- 手动测试向量相似度搜索
+SELECT content, 1 - (embedding <=> '[0.1, 0.2, ...]') AS similarity
+FROM knowledge_docs
+WHERE item_id = 'your_item_id'
+ORDER BY embedding <=> '[0.1, 0.2, ...]'
+LIMIT 5;
+```
 
-## 🛡 注意事项
+## 🧠 核心知识点
 
-⚠️ 注意：**本项目仅供学习与交流，如有侵权联系作者删除。**
+### pgvector 向量搜索原理
 
-鉴于项目的特殊性，开发团队可能在任何时间**停止更新**或**删除项目**。
+```
+用户问题："这个音箱防水吗？"
+        ↓
+OpenAI Embedding → [0.123, -0.456, 0.789, ...]  (1536维)
+        ↓
+SQL: SELECT content FROM knowledge_docs
+     WHERE item_id = 'speaker_001'
+     ORDER BY embedding <=> '[0.123, -0.456, 0.789, ...]'  -- 余弦距离
+     LIMIT 3
+        ↓
+返回最相似的 3 条文档：
+  - "支持IPX5防水等级，可以在浴室、户外使用"
+  - "不建议浸泡在水中，但淋雨没问题"
+  - "充电口有防水盖，使用前请确认盖好"
+        ↓
+注入到 TechAgent Prompt → LLM 生成准确回复
+```
 
-如需学习交流，请联系：[coderxiu@qq.com](https://mailto:coderxiu@qq.com/)
+### 为什么选 pgvector 而不是 ChromaDB？
 
-## 📱 交流群
-欢迎加入项目交流群，交流技术、分享经验、互助学习。
-<div align="center">
-  <table>
-    <tr>
-      <td align="center"><strong>交流群25（已满200）</strong></td>
-      <td align="center"><strong>交流群26（推荐加入）</strong></td>
-    </tr>
-    <tr>
-      <td><img src="./images/wx_group25-1.png" width="300px" alt="交流群25"></td>
-      <td><img src="./images/wx_group26.png" width="300px" alt="交流群26"></td>
-    </tr>
-  </table>
-</div>
+| | pgvector | ChromaDB |
+|---|---------|---------|
+| 组件数量 | 1个（PostgreSQL） | 2个（PG + ChromaDB） |
+| 数据查看 | DataGrip 直接连 | 需要专用工具 |
+| 事务一致性 | 同一数据库，强一致 | 跨库，最终一致 |
+| 运维成本 | 低（只维护 PG） | 中（两个系统） |
+| 性能（百万级） | 好（HNSW索引） | 好 |
+| 学习价值 | 高（SQL + 向量） | 中（专用API） |
 
-## 💼 寻找机会
+## ⚠️ 免责声明
 
-### <a href="https://github.com/shaxiu">@Shaxiu</a>
-**🔍寻求方向**：**AI产品经理**  
-**📫 联系：** **email**:coderxiu@qq.com；**wx:** coderxiu
-
-### <a href="https://github.com/cv-cat">@CVcat</a>
-**🔍寻求方向**：**研发工程师**（python、java、逆向、爬虫）  
-**📫 联系：** **email:** 992822653@qq.com；**wx:** CVZC15751076989
-## ☕ 请喝咖啡
-您的☕和⭐将助力项目持续更新：
-
-<div align="center">
-  <img src="./images/wechat_pay.jpg" width="400px" alt="微信赞赏码"> 
-  <img src="./images/alipay.jpg" width="400px" alt="支付宝收款码">
-</div>
-
-
-## 📈 Star 趋势
-<a href="https://www.star-history.com/#shaxiu/XianyuAutoAgent&Date">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=shaxiu/XianyuAutoAgent&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=shaxiu/XianyuAutoAgent&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=shaxiu/XianyuAutoAgent&type=Date" />
- </picture>
-</a>
-
-
+本项目仅供学习 AI 应用开发使用，请遵守闲鱼平台规则。
